@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Experiment 10 — CRUD Operations on MongoDB using Node.js, Express.js and Mongoose. Manage student records with a beautiful modern UI.">
+  <title>Student Records — CRUD Operations | Experiment 10</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Floating orbs background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header" id="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon">🎓</span>
+        <h1>StudentDB</h1>
+        <span class="brand-tag">Experiment 10</span>
+      </div>
+      <div class="header-right">
+        <div class="connection-badge" id="connection-badge">
+          <span class="conn-dot"></span>
+          <span class="conn-text">Checking…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats bar -->
+  <section class="stats-bar" id="stats-bar">
+    <div class="stat-item">
+      <span class="stat-icon">📊</span>
+      <div>
+        <span class="stat-value" id="total-count">0</span>
+        <span class="stat-label">Total Records</span>
+      </div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-icon">📚</span>
+      <div>
+        <span class="stat-value" id="courses-count">0</span>
+        <span class="stat-label">Courses</span>
+      </div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-icon">🕐</span>
+      <div>
+        <span class="stat-value" id="last-updated">—</span>
+        <span class="stat-label">Last Updated</span>
+      </div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-icon">⚡</span>
+      <div>
+        <span class="stat-value">REST API</span>
+        <span class="stat-label">Architecture</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Form section -->
+    <section class="form-section" id="form-section">
+      <div class="form-card">
+        <div class="form-header">
+          <h2 id="form-title">➕ Add New Student</h2>
+          <button class="btn-ghost" id="reset-btn" onclick="resetForm()" style="display:none">
+            ✕ Cancel Edit
+          </button>
+        </div>
+
+        <form id="student-form" onsubmit="handleSubmit(event)">
+          <input type="hidden" id="edit-id" value="">
+          <div class="form-grid">
+            <div class="field">
+              <label for="name">Full Name</label>
+              <div class="input-wrap">
+                <span class="input-icon">👤</span>
+                <input type="text" id="name" placeholder="e.g. Rahul Sharma" required autocomplete="off">
+              </div>
+            </div>
+            <div class="field">
+              <label for="email">Email Address</label>
+              <div class="input-wrap">
+                <span class="input-icon">✉️</span>
+                <input type="email" id="email" placeholder="e.g. rahul@gmail.com" required autocomplete="off">
+              </div>
+            </div>
+            <div class="field">
+              <label for="course">Course</label>
+              <div class="input-wrap">
+                <span class="input-icon">📘</span>
+                <input type="text" id="course" placeholder="e.g. BCA, MCA, BBA" required autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn-submit" id="submit-btn">
+            <span class="btn-text">Create Record</span>
+            <span class="btn-loader" style="display:none"></span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Records section -->
+    <section class="records-section" id="records-section">
+      <div class="records-header">
+        <h2>📋 Student Records</h2>
+        <div class="search-wrap">
+          <span class="search-icon-sm">🔍</span>
+          <input type="text" id="search-input" placeholder="Search students…" oninput="filterRecords()">
+        </div>
+      </div>
+
+      <!-- Loading state -->
+      <div class="loading-state" id="loading-state">
+        <div class="loading-spinner"></div>
+        <p>Loading records…</p>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state" style="display:none">
+        <span class="empty-icon">📭</span>
+        <h3>No Records Found</h3>
+        <p>Add your first student record using the form above.</p>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap" id="table-wrap" style="display:none">
+        <table class="records-table" id="records-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Course</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="records-body">
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal-overlay" id="delete-modal" style="display:none">
+    <div class="modal-card">
+      <span class="modal-icon">⚠️</span>
+      <h3>Delete Record?</h3>
+      <p>This action cannot be undone. The student record will be permanently removed.</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn-danger" id="confirm-delete-btn" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Experiment 10 — CRUD Operations • Node.js + Express.js + MongoDB + Mongoose</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
